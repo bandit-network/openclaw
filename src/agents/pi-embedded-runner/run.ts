@@ -403,7 +403,9 @@ export async function runEmbeddedPiAgent(
             const msg =
               params.config.quota?.quotaExceededMessage ??
               "You've used all your available tokens. Please upgrade your plan to continue.";
-            throw new Error(msg);
+            const err = new Error(msg);
+            (err as { quotaExceeded?: boolean }).quotaExceeded = true;
+            throw err;
           }
         }
       }
