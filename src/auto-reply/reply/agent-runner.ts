@@ -306,6 +306,29 @@ export async function runReplyAgent(params: {
       cleanupTranscripts: true,
     });
   try {
+    // Pre-flight quota check — return a clean reply if quota exceeded
+    if (cfg?.quota?.enabled) {
+      try {
+        const { checkQuota, resolveCustomerId } = await import("../../quota/index.js");
+        const customerId = resolveCustomerId({
+          config: cfg,
+          senderId: sessionCtx.SenderId ?? undefined,
+          sessionKey,
+        });
+        if (customerId) {
+          const status = await checkQuota(customerId, cfg);
+          if (status?.exceeded) {
+            const msg =
+              cfg.quota.quotaExceededMessage ??
+              "You've used all your available tokens. Please upgrade your plan to continue.";
+            return finalizeWithFollowup({ text: msg }, queueKey, runFollowupTurn);
+          }
+        }
+      } catch (err) {
+        defaultRuntime.error(`Quota check failed: ${String(err)}`);
+      }
+    }
+
     const runStartedAt = Date.now();
     const runOutcome = await runAgentTurnWithFallback({
       commandBody,

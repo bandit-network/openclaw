@@ -597,16 +597,6 @@ export async function runAgentTurnWithFallback(params: {
       }
 
       defaultRuntime.error(`Embedded agent failed before reply: ${message}`);
-
-      // Quota exceeded errors should surface the configured message directly
-      // without the generic "Agent failed" wrapper.
-      if (err instanceof Error && (err as { quotaExceeded?: boolean }).quotaExceeded) {
-        return {
-          kind: "final",
-          payload: { text: message },
-        };
-      }
-
       const safeMessage = isTransientHttp
         ? sanitizeUserFacingText(message, { errorContext: true })
         : message;
